@@ -114,7 +114,7 @@ func (h *WebhookHandler) ListWebhooks(c *gin.Context) {
 		return
 	}
 
-	projectID, err := uuid.Parse(c.Param("project_id"))
+	projectID, err := uuid.Parse(c.Param("id"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, models.ErrorResponse{Error: "invalid project ID"})
 		return
