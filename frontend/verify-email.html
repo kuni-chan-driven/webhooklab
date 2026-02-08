@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify Email - WebhookLab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="/app.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <div class="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div class="sm:mx-auto sm:w-full sm:max-w-md">
+      <a href="/" class="flex items-center justify-center">
+        <svg class="h-12 w-12 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+        <span class="ml-2 text-2xl font-bold text-gray-900">WebhookLab</span>
+      </a>
+    </div>
+
+    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+      <div 
+        class="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 text-center"
+        x-data="verifyEmailApp()"
+        x-init="verify()"
+        x-cloak
+      >
+        <!-- Loading -->
+        <div x-show="loading">
+          <svg class="animate-spin h-12 w-12 mx-auto text-indigo-600 mb-4" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <p class="text-gray-600">Verifying your email...</p>
+        </div>
+
+        <!-- Success -->
+        <div x-show="!loading && success">
+          <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4">
+            <svg class="h-10 w-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+          </div>
+          <h2 class="text-2xl font-bold text-gray-900 mb-2">Email Verified!</h2>
+          <p class="text-gray-600 mb-6">Your account is now active.</p>
+          <a
+            href="/login.html"
+            class="w-full inline-block text-center px-4 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition"
+          >
+            Log In
+          </a>
+        </div>
+
+        <!-- Error -->
+        <div x-show="!loading && !success">
+          <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4">
+            <svg class="h-10 w-10 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </div>
+          <h2 class="text-2xl font-bold text-gray-900 mb-2">Verification Failed</h2>
+          <p class="text-gray-600 mb-6" x-text="error"></p>
+          <a
+            href="/signup.html"
+            class="w-full inline-block text-center px-4 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition"
+          >
+            Back to Sign Up
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function verifyEmailApp() {
+      return {
+        loading: true,
+        success: false,
+        error: '',
+
+        async verify() {
+          const params = new URLSearchParams(window.location.search);
+          const token = params.get('token');
+
+          if (!token) {
+            this.error = 'No verification token provided';
+            this.loading = false;
+            return;
+          }
+
+          try {
+            await api.post('/auth/verify-email', { token });
+            this.success = true;
+          } catch (error) {
+            this.error = error.message || 'Invalid or expired verification token';
+          } finally {
+            this.loading = false;
+          }
+        }
+      };
+    }
+  </script>
+</body>
+</html>

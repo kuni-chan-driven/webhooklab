@@ -50,3 +50,7 @@ bin/
 # Temporary files
 tmp/
 temp/
+
+# Demo materials (not for public repo)
+demo-screenshots/
+test-endpoints.sh

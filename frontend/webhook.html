@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Webhook Details - WebhookLab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="/app.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/xml.min.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .hljs { background: #1f2937; border-radius: 0.5rem; padding: 1rem; }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <div x-data="webhookApp()" x-init="init()" x-cloak>
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+          <div class="flex items-center">
+            <a href="/dashboard.html" class="flex items-center">
+              <svg class="h-8 w-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              <span class="ml-2 text-xl font-bold text-gray-900">WebhookLab</span>
+            </a>
+          </div>
+          
+          <div class="flex items-center space-x-4">
+            <a href="/dashboard.html" class="text-gray-600 hover:text-gray-900">Dashboard</a>
+            <a href="/settings.html" class="text-gray-600 hover:text-gray-900">Settings</a>
+            <button @click="auth.logout()" class="text-gray-600 hover:text-gray-900">
+              Log Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <!-- Loading State -->
+      <div x-show="loading" class="text-center py-12">
+        <svg class="animate-spin h-8 w-8 mx-auto text-indigo-600" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="mt-2 text-gray-600">Loading...</p>
+      </div>
+
+      <!-- Content -->
+      <div x-show="!loading">
+        <!-- Back Link -->
+        <a :href="`/project.html?id=${webhook.project_id}`" class="inline-flex items-center text-indigo-600 hover:text-indigo-700 mb-4">
+          <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+          </svg>
+          Back to Project
+        </a>
+
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+          <div class="flex items-start justify-between">
+            <div>
+              <h1 class="text-3xl font-bold text-gray-900">Webhook Details</h1>
+              <p class="mt-2 text-gray-600">Received <span x-text="formatDate(webhook.created_at)"></span></p>
+            </div>
+            <div class="flex space-x-3">
+              <button 
+                @click="copyCurl()"
+                class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+              >
+                Copy as cURL
+              </button>
+              <button 
+                @click="deleteWebhook()"
+                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overview -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+          <h2 class="text-xl font-semibold mb-4">Overview</h2>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">HTTP Method</label>
+              <span 
+                class="inline-block px-3 py-1 text-sm font-semibold rounded"
+                :class="getMethodColor(webhook.method)"
+                x-text="webhook.method"
+              ></span>
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Status Code</label>
+              <span 
+                class="inline-block px-3 py-1 text-sm font-semibold rounded"
+                :class="webhook.status_code === 200 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+                x-text="webhook.status_code"
+              ></span>
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Content Type</label>
+              <code class="text-sm bg-gray-100 px-3 py-1 rounded" x-text="webhook.content_type || 'N/A'"></code>
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Source IP</label>
+              <code class="text-sm bg-gray-100 px-3 py-1 rounded" x-text="webhook.source_ip || 'N/A'"></code>
+            </div>
+          </div>
+        </div>
+
+        <!-- Request Body -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-semibold">Request Body</h2>
+            <button 
+              @click="copyToClipboard(webhook.body || '')"
+              class="text-sm text-indigo-600 hover:text-indigo-700"
+            >
+              Copy
+            </button>
+          </div>
+          
+          <div x-show="!webhook.body || webhook.body === ''" class="text-gray-500 italic">
+            (empty body)
+          </div>
+          
+          <div x-show="webhook.body && webhook.body !== ''" class="relative">
+            <pre x-show="isJSON(webhook.body)"><code class="language-json" x-html="highlightJSON(webhook.body)"></code></pre>
+            <pre x-show="isXML(webhook.body)"><code class="language-xml" x-html="highlightXML(webhook.body)"></code></pre>
+            <pre x-show="!isJSON(webhook.body) && !isXML(webhook.body)" class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto"><code x-text="webhook.body"></code></pre>
+          </div>
+        </div>
+
+        <!-- Headers -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-semibold">Headers</h2>
+            <button 
+              @click="copyToClipboard(JSON.stringify(webhook.headers, null, 2))"
+              class="text-sm text-indigo-600 hover:text-indigo-700"
+            >
+              Copy
+            </button>
+          </div>
+          
+          <div class="overflow-hidden border border-gray-200 rounded">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Header</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Value</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200">
+                <template x-for="[key, value] in Object.entries(webhook.headers || {})" :key="key">
+                  <tr>
+                    <td class="px-6 py-3 text-sm font-medium text-gray-900" x-text="key"></td>
+                    <td class="px-6 py-3 text-sm text-gray-700 font-mono" x-text="value"></td>
+                  </tr>
+                </template>
+                <tr x-show="!webhook.headers || Object.keys(webhook.headers).length === 0">
+                  <td colspan="2" class="px-6 py-3 text-sm text-gray-500 italic text-center">No headers</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Query Parameters -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-semibold">Query Parameters</h2>
+            <button 
+              x-show="webhook.query_params && Object.keys(webhook.query_params).length > 0"
+              @click="copyToClipboard(JSON.stringify(webhook.query_params, null, 2))"
+              class="text-sm text-indigo-600 hover:text-indigo-700"
+            >
+              Copy
+            </button>
+          </div>
+          
+          <div x-show="!webhook.query_params || Object.keys(webhook.query_params).length === 0" class="text-gray-500 italic">
+            No query parameters
+          </div>
+          
+          <div x-show="webhook.query_params && Object.keys(webhook.query_params).length > 0" class="overflow-hidden border border-gray-200 rounded">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Parameter</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Value</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200">
+                <template x-for="[key, value] in Object.entries(webhook.query_params || {})" :key="key">
+                  <tr>
+                    <td class="px-6 py-3 text-sm font-medium text-gray-900" x-text="key"></td>
+                    <td class="px-6 py-3 text-sm text-gray-700 font-mono" x-text="value"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    requireAuth();
+
+    function webhookApp() {
+      return {
+        loading: true,
+        webhookId: '',
+        webhook: {},
+
+        async init() {
+          const params = new URLSearchParams(window.location.search);
+          this.webhookId = params.get('id');
+          
+          if (!this.webhookId) {
+            window.location.href = '/dashboard.html';
+            return;
+          }
+
+          await this.loadWebhook();
+          this.loading = false;
+        },
+
+        async loadWebhook() {
+          try {
+            this.webhook = await api.get(`/webhooks/${this.webhookId}`);
+            
+            // Decode base64-encoded headers and query_params from backend
+            if (this.webhook.headers && typeof this.webhook.headers === 'string') {
+              try {
+                const decodedHeaders = atob(this.webhook.headers);
+                this.webhook.headers = JSON.parse(decodedHeaders);
+              } catch (e) {
+                console.error('Failed to decode headers:', e);
+                this.webhook.headers = {};
+              }
+            }
+            
+            if (this.webhook.query_params && typeof this.webhook.query_params === 'string') {
+              try {
+                const decodedParams = atob(this.webhook.query_params);
+                this.webhook.query_params = JSON.parse(decodedParams);
+              } catch (e) {
+                console.error('Failed to decode query params:', e);
+                this.webhook.query_params = {};
+              }
+            }
+          } catch (error) {
+            console.error('Failed to load webhook:', error);
+            utils.showToast('Failed to load webhook', 'error');
+            setTimeout(() => {
+              window.location.href = '/dashboard.html';
+            }, 2000);
+          }
+        },
+
+        async deleteWebhook() {
+          if (!confirm('Delete this webhook?')) {
+            return;
+          }
+
+          try {
+            await api.delete(`/webhooks/${this.webhookId}`);
+            utils.showToast('Webhook deleted', 'success');
+            setTimeout(() => {
+              window.location.href = `/project.html?id=${this.webhook.project_id}`;
+            }, 1000);
+          } catch (error) {
+            utils.showToast(error.message || 'Failed to delete webhook', 'error');
+          }
+        },
+
+        copyCurl() {
+          const headers = Object.entries(this.webhook.headers || {})
+            .map(([key, value]) => `  -H "${key}: ${value}"`)
+            .join(' \\\n');
+          
+          const body = this.webhook.body ? `  -d '${this.webhook.body}'` : '';
+          
+          const curlCommand = `curl -X ${this.webhook.method} YOUR_WEBHOOK_URL${headers ? ' \\\n' + headers : ''}${body ? ' \\\n' + body : ''}`;
+          
+          utils.copyToClipboard(curlCommand);
+        },
+
+        isJSON(str) {
+          if (!str) return false;
+          try {
+            JSON.parse(str);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        },
+
+        isXML(str) {
+          if (!str) return false;
+          return str.trim().startsWith('<');
+        },
+
+        highlightJSON(jsonString) {
+          try {
+            const formatted = utils.formatJSON(jsonString);
+            return hljs.highlight(formatted, { language: 'json' }).value;
+          } catch (e) {
+            return jsonString;
+          }
+        },
+
+        highlightXML(xmlString) {
+          try {
+            return hljs.highlight(xmlString, { language: 'xml' }).value;
+          } catch (e) {
+            return xmlString;
+          }
+        },
+
+        getMethodColor(method) {
+          return utils.getMethodColor(method);
+        },
+
+        formatDate(dateString) {
+          return utils.formatDate(dateString);
+        },
+
+        copyToClipboard(text) {
+          utils.copyToClipboard(text);
+        }
+      };
+    }
+  </script>
+</body>
+</html>
