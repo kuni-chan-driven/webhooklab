@@ -791,9 +791,9 @@ event, err := webhook.ConstructEvent(
 
 ## Support & Additional Resources
 
-- **GitHub Repository:** [Link to repository]
-- **Support Email:** support@webhooklab.io
-- **Status Page:** status.webhooklab.io
-- **Changelog:** [Link to changelog]
+- **GitHub Repository:** [https://github.com/kuni-chan-driven/webhooklab](https://github.com/kuni-chan-driven/webhooklab)
+- **Support:** [GitHub Issues](https://github.com/kuni-chan-driven/webhooklab/issues)
+- **Changelog:** [GitHub Releases](https://github.com/kuni-chan-driven/webhooklab/releases)
+- **Hosted Service:** [webhooklab.drivensolutions.xyz](https://webhooklab.drivensolutions.xyz)
 
 For bugs and feature requests, please create an issue on GitHub.
