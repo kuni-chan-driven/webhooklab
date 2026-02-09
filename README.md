@@ -37,7 +37,7 @@ WebhookLab is **open source** (MIT license), runs on **commodity hardware** (8GB
 
 ```bash
 # Clone repository
-git clone https://github.com/[GITHUB_REPO_URL]
+git clone https://github.com/kuni-chan-driven/webhooklab
 cd webhooklab
 
 # Copy environment file
@@ -109,7 +109,7 @@ See [QUICKSTART.md](QUICKSTART.md) for detailed setup and testing instructions.
 - Go 1.21+ (for local development)
 
 # Clone and setup
-git clone https://github.com/[GITHUB_REPO_URL]
+git clone https://github.com/kuni-chan-driven/webhooklab
 cd webhooklab
 cp .env.example .env
 
